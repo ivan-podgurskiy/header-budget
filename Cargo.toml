@@ -1,0 +1,27 @@
+[package]
+name = "header-budget"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Check HTTP header sizes against proxy and load balancer limits in tests, without exposing header values."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ivan-podgurskiy/header-budget"
+readme = "README.md"
+keywords = ["http", "headers", "budget", "limits", "testing"]
+categories = ["web-programming", "development-tools::testing"]
+exclude = ["/PRD.md", "/docs", "/.github", "/.tool-versions", "/CONTRIBUTING.md", "/SECURITY.md"]
+
+[features]
+default = ["http"]
+http = ["dep:http"]
+
+[dependencies]
+http = { version = "1", optional = true }
+
+[[example]]
+name = "request_budget"
+required-features = ["http"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
