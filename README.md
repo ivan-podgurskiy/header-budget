@@ -1,8 +1,8 @@
 # header-budget
 
 Check HTTP header sizes against proxy and load balancer limits in your tests.
-When a request or response outgrows the budget, the report names the field and
-the overage. Header values never appear in the output.
+When a request or response outgrows the budget, the report names the fields
+responsible and the overage. Header values never appear in the output.
 
 ```rust
 use header_budget::{Budget, Context};
@@ -22,8 +22,9 @@ this:
 ```text
 EXCEEDED (HTTP/1.1 normalized estimate)
 field cookie #0: 18638 B, limit 16384 B, over by 2254 B
-section: 21096 B, limit 65536 B
+section: 21096 B
 request line: 29 B, limit 16384 B
+head: 21125 B, limit 65536 B
 ```
 
 A pass means the message is within the modelled budget. It is not a guarantee
@@ -58,6 +59,13 @@ let budget = Budget::new(Model::Http1)
     .max_section_bytes(16 * 1024);
 ```
 
+| Limit | Applies to |
+|---|---|
+| `max_request_line_bytes` | The HTTP/1.1 request line |
+| `max_field_bytes` | Every single field line |
+| `max_section_bytes` | All field lines together |
+| `max_head_bytes` | The request line plus all field lines |
+
 - A size equal to the limit passes. One byte more is a violation.
 - A limit that is not set is not checked. Zero is a valid limit.
 - Every violation is reported, not only the first.
@@ -68,13 +76,20 @@ let budget = Budget::new(Model::Http1)
 |---|---:|---:|
 | Request line | 16 384 B | not set |
 | Single field | 16 384 B | 16 384 B |
-| Field section | 65 536 B | 32 768 B |
+| Field section | not set | 32 768 B |
+| Head (request line + field section) | 65 536 B | not set |
 
-AWS lists these as 16 K, 16 K, 64 K, and 32 K on its
+AWS lists 16 K for the request line, 16 K for a single header, 64 K for the
+entire request header, and 32 K for the entire response header on its
 [quotas page](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-limits.html)
-(checked on 2026-12-24). The presets are advisory. Reading K as 1024 bytes and
-counting with the normalized HTTP/1.1 model are assumptions of this crate, not
-statements by AWS.
+(checked on 2026-12-24). The presets are advisory. They rest on three
+assumptions of this crate, which are not statements by AWS:
+
+- K means 1024 bytes.
+- AWS counts the way the normalized HTTP/1.1 model does.
+- The 64 K for the entire request header includes the request line. AWS does
+  not say. Counting it is the cautious reading: the preset may flag a request
+  that AWS accepts, but it will not pass one that AWS rejects for this reason.
 
 ## How sizes are counted
 
@@ -86,6 +101,7 @@ captured wire bytes.
 | Field line | name + value + 4 (`name: value\r\n`) | name + value + 32 ([RFC 9113, section 6.5.2](https://www.rfc-editor.org/rfc/rfc9113.html#section-6.5.2)) |
 | Field section | all field lines + 2 | all field lines, pseudo-fields included |
 | Request line | method + target + 12 (`METHOD target HTTP/1.1\r\n`) | does not exist |
+| Head | request line + field section | field section |
 
 Each value of a repeated name is a separate field line. The HTTP/2 size is the
 uncompressed size, not the HPACK-compressed one.
@@ -154,8 +170,11 @@ position of the field, not its content.
   `overage()`.
 - `fields()` lists every field line, largest first. Ties are ordered by name,
   then by occurrence, so the output is stable.
+- `section_bytes()`, `request_line_bytes()`, and `head_bytes()` give the totals.
 - `missing()` lists the data that a configured limit needed.
-- `Display` prints the summary shown above.
+- `Display` prints the summary shown above. When a total is exceeded, it also
+  lists the three largest fields, because many medium fields can break a total
+  without any of them breaking the field limit.
 
 ## Privacy
 

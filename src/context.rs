@@ -25,6 +25,7 @@ use crate::measure::len;
 /// # Ok::<(), header_budget::InvalidField>(())
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+#[must_use]
 pub struct Context {
     pub(crate) request_line_bytes: Option<u64>,
     pub(crate) pseudo_fields: Option<Vec<(&'static str, u64)>>,

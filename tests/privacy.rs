@@ -21,16 +21,18 @@ fn reports_and_contexts_never_contain_input_values() {
         Budget::new(Model::Http1)
             .max_request_line_bytes(1)
             .max_field_bytes(1)
-            .max_section_bytes(1),
+            .max_section_bytes(1)
+            .max_head_bytes(1),
         Budget::new(Model::Http2)
             .max_request_line_bytes(1)
             .max_field_bytes(1)
-            .max_section_bytes(1),
+            .max_section_bytes(1)
+            .max_head_bytes(1),
     ];
 
     for context in &contexts {
         assert_clean("Context Debug", format!("{context:?}"));
-        for budget in budgets {
+        for budget in &budgets {
             let report = budget
                 .inspect_fields(
                     [
