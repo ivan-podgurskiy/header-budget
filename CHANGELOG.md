@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## 0.1.0 - unreleased
+## 0.1.0 - 2026-12-24
 
 - `Budget` with limits for the request line, a single field, the field section, and the head (request line plus field section).
 - Normalized HTTP/1.1 and uncompressed HTTP/2 size models.
